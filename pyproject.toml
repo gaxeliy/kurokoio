@@ -1,0 +1,82 @@
+[project]
+name = "kurokoio"
+version = "0.1.0"
+description = "Actor framework for Python, inspired by Akka and Erlang/OTP"
+readme = "README.md"
+authors = [
+    { name = "gaxeliy", email = "gaxeliy@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "msgpack>=1.2,<2.0",
+]
+
+[project.urls]
+Repository = "https://github.com/gaxeliy/kurokoio"
+
+[build-system]
+requires = ["uv_build>=0.9.3,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "kurokoio"
+module-root = ""
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.155.2",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.15.17",
+    "ty>=0.0.49",
+]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D203",    # blank-line-before-class conflicts with D211
+    "D213",    # multi-line-summary-second-line conflicts with D212
+    "D407",    # dashed-underline-after-section
+    "D413",    # blank-line-after-last-section
+    "D",       # docstrings — add later
+    "PLR0913", # too-many-arguments
+    "PLR2004", # magic-value-comparison
+    "TRY003",  # long-exception-message
+    "INP001",  # implicit-namespace-package
+    "ANN401",  # dynamically-typed-expression (Any is fine)
+    "EM101",   # string-in-exception (assign-to-variable adds noise, messages are unique)
+    "EM102",   # f-string-in-exception
+    "ASYNC109", # async-function-with-timeout
+    "S105",    # hardcoded-password-string (false positives on string comparisons)
+    "COM812",  # trailing-comma-missing (ruff format handles this)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",   # assert
+    "ANN",    # all annotation rules
+    "ARG001", # unused-function-argument
+    "ARG002", # unused-method-argument
+    "B017",   # assert-raises-exception
+    "PT011",  # pytest-raises-without-match
+    "TRY004", # prefer-type-error (test actors use RuntimeError legitimately)
+    "SLF001", # private-member-access (tests inspect internal state)
+]
+
+"kurokoio/runtime.py" = ["SLF001"]
+"kurokoio/actor.py" = ["SLF001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kurokoio"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
