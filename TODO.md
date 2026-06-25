@@ -12,7 +12,7 @@
 - [ ] Heartbeat/ping-pong для детекта мёртвых соединений
 - [ ] Переподключение с exponential backoff при обрыве
 
-### Протокол слухов (gossip)
+### Протокол слухов (gossip) (Я мало понимаю в gossip-протоколе, секция навайбкожена)
 
 - [ ] Gossip-сообщения: `Join`, `Leave`, `Heartbeat`, `ActorUp`, `ActorDown`, `LoadReport`
 - [ ] Membership list: каждый узел знает обо всех остальных
@@ -42,7 +42,7 @@
 - [ ] Backpressure: если mailbox переполнен — throttle или reject с `MailboxFullError`
 - [ ] Flow control между узлами: не заливать медленный узел быстрее, чем он обрабатывает
 
-### Singleton и scheduling
+### Singleton и scheduling (интерфейс не как приведено ниже, а придумать)
 
 - [ ] Cluster singleton: ровно один экземпляр актора на кластер
 - [ ] `Actor.schedule(interval_sec, message)` — периодическая отправка самому себе
@@ -54,7 +54,7 @@
 - [ ] Mutual TLS — узлы аутентифицируют друг друга сертификатами
 - [ ] Actor-level auth: `send` проверяет права отправителя (опционально)
 
-### Observability
+### Observability (опционально)
 
 - [ ] OpenTelemetry-интеграция: distributed tracing для сообщений между узлами
 - [ ] Метрики: throughput, latency, mailbox sizes, crash rate — экспорт в Prometheus
@@ -108,35 +108,6 @@
   - [ ] `CustomRetry` — пользовательский колбэк
   - [ ] Интеграция с `saga.py` и `send_sync`
 
-### STM через акторы-транзакторы (на рассмотрение)
-
-- [ ] `Transactor` — актор, координирующий транзакцию на нескольких Ref-ах
-- [ ] `Ref` — разделяемая транзакционная переменная, доступная только внутри транзакции
-- [ ] `start_transaction(refs)` → `read(ref)` / `write(ref, val)` → `commit()`
-- [ ] Оптимистичный retry при конфликте (как в раннем Akka и Clojure STM)
-- [ ] Гарантии: атомарность, консистентность, изоляция (ACI без D — как в Clojure)
-
-### ETS-подобный embedded key-value store (на рассмотрение)
-
-- [ ] `kurokoio/table.py` — `Table` в памяти процесса, доступный всем акторам на ноде:
-  - [ ] Типы таблиц: `set`, `ordered_set`, `bag`, `duplicate_bag` (как в ETS)
-  - [ ] CRUD: `insert(row)`, `lookup(key)`, `delete(key)`, `update(key, new_row)`
-  - [ ] Pattern matching: `match(pattern_dict)` — частичное совпадение полей
-  - [ ] `select(callback)` — как `ets:select/2`, фильтрация через функцию
-- [ ] Видимость таблицы: `public` (все процессы), `protected` (только на этой ноде), `private` (только создавший актор)
-- [ ] Оптимистичные транзакции на уровне строки:
-  - [ ] `Table.begin()` → `read()`/`write()` → `commit()` → retry при конфликте
-  - [ ] MVCC или CAS-подход для обнаружения конфликтов
-- [ ] Атомарные счётчики: `Table.incr(key, delta=1)`, `Table.decr(key, delta=1)`
-- [ ] TTL на запись: `insert(row, ttl_sec=60)` → автоудаление
-- [ ] Ordered set: итерация по ключу, `first()`, `last()`, `next(key)`, `prev(key)`
-
-- [ ] Убрать `ActorRuntime.resolve()` из публичного API:
-    - [ ] `resolve()` — только тесты и `_on_error`, в production не нужен
-    - [ ] Заменить в тестах на spy-акторов с публичными списками + Event'ы
-    - [ ] `ActorRef.inspect()` → сообщение-запрос: `{"mailbox_size": N, "state": ...}` — для REPL/дашборда
-    - [ ] `stop_actor(id)` / `restart_actor(id)` — уже есть, не нуждаются в `resolve`
-
 ## Инструменты
 
 - [ ] REPL для подключения к кластеру — REPL как актор с возможностью отправки сообщений
@@ -148,7 +119,7 @@
 
 ## Примеры
 
-- [ ] `examples/` — папка с примерами использования
+- [x] `examples/` — папка с примерами использования
 - [ ] `hello_world.py` — минимальный актор
 - [ ] `supervision_tree.py` — дерево супервизии с разными стратегиями
 - [ ] `request_reply.py` — `send_sync` / `reply` паттерн
