@@ -31,12 +31,6 @@ class Greeter(Actor):
             print(f"Hello, {message.name}!")
 ```
 
-## Installation
-
-```bash
-uv add msgpack kurokoio
-```
-
 ## Status
 
 Early development. Core abstractions in place, cross-process and cross-node routing not yet implemented.
