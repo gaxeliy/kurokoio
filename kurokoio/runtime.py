@@ -166,18 +166,24 @@ class ActorRuntime:
             )
         ref = message.ref
 
-        fut: asyncio.Future[Any] = asyncio.Future()
-        self._pending_requests[ref] = fut
         actor = self._actors.get(target.actor_id)
         if actor is not None:
-            if actor._task is not None and not actor._task.done():
-                actor._sync_queue.append(ref)
-            else:
+            if actor._task is None or actor._task.done():
                 raise RuntimeError(
                     f"Actor {target.actor_id} is not running",
                 )
+        
+        fut: asyncio.Future[Any] = asyncio.Future()
+        self._pending_requests[ref] = fut
+        
+        if actor is not None:
+            actor._sync_queue.append(ref)
+        
         try:
             self._route(target, message)
+            if actor is None:
+                raise LookupError(f"Actor {target.actor_id} not found")
+            
             if timeout is not None:
                 return await asyncio.wait_for(fut, timeout=timeout)
             return await fut
