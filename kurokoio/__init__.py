@@ -1,6 +1,6 @@
 from .actor import Actor
 from .exceptions import ActorError, NoReplyError
-from .message import ActorMessage, ActorTerminated
+from .message import ActorMessage, ActorTerminated, DeadLetter
 from .ref import ActorRef
 from .runtime import ActorRuntime
 from .supervision import (
@@ -18,6 +18,7 @@ __all__ = [
     "ActorRef",
     "ActorRuntime",
     "ActorTerminated",
+    "DeadLetter",
     "EscalateStrategy",
     "NoReplyError",
     "RestartStrategy",
