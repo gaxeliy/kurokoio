@@ -27,6 +27,12 @@ class ActorCrashed(ActorMessage):
 class ActorTerminated(ActorMessage):
     actor_id: str = ""
 
+@dataclass(frozen=True)
+class DeadLetter(ActorMessage):
+    target: ActorRef | None = None
+    payload: ActorMessage | None = None
+    reason: str = ""
+
 
 def _type_contains_actor_ref(tp: type | str) -> bool:
     if isinstance(tp, str):

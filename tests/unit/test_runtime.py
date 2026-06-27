@@ -72,8 +72,9 @@ class TestActorRuntimeSend:
     def test_send_unregistered_actor_raises(self) -> None:
         rt = ActorRuntime(node_id="n1", process_id="p1")
         ref = ActorRef("kurokoio://n1/p1/nobody")
-        with pytest.raises(KeyError, match="No actor registered"):
-            rt.send(ref, ActorCrashed(actor_id="test"))
+        rt.send(ref, ActorCrashed(actor_id="test")) #проверить
+        assert len(rt.dead_letters) == 1 #проверить
+        assert rt.dead_letters[0].reason == "actor_not_found" #проверить
 
     def test_send_non_message_raises(self) -> None:
         rt = ActorRuntime()
@@ -437,7 +438,7 @@ class TestActorRuntimeConcurrentSync:
     async def test_send_sync_to_stopped_actor_raises(self) -> None:
         rt = ActorRuntime(node_id="n1", process_id="p1")
         ref = ActorRef("kurokoio://n1/p1/nobody")
-        with pytest.raises(KeyError, match="No actor registered"):
+        with pytest.raises(LookupError, match="not found"): #проверить
             await rt.send_sync(ref, Ping(text="x"))
 
     @pytest.mark.asyncio

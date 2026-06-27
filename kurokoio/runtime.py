@@ -5,7 +5,7 @@ import uuid
 from typing import TYPE_CHECKING, Any
 
 from .exceptions import NoReplyError
-from .message import ActorCrashed, ActorMessage, ActorTerminated
+from .message import ActorCrashed, ActorMessage, ActorTerminated, DeadLetter
 from .message import deserialize_message as _deserialize
 from .message import serialize_message as _serialize
 from .ref import ActorRef
@@ -27,6 +27,7 @@ class ActorRuntime:
         self._actors: dict[str, Actor] = {}
         self._pending_requests: dict[str, asyncio.Future[Any]] = {}
         self._message_registry: dict[str, type[ActorMessage]] = {}
+        self._dead_letters: list[DeadLetter] = []
 
     @property
     def node_id(self) -> str:
@@ -44,6 +45,10 @@ class ActorRuntime:
 
     def deserialize_message(self, raw: bytes) -> ActorMessage:
         return _deserialize(raw, self._message_registry)
+
+    @property
+    def dead_letters(self) -> list[DeadLetter]:
+        return list(self._dead_letters)
 
     def spawn(
         self,
@@ -161,18 +166,24 @@ class ActorRuntime:
             )
         ref = message.ref
 
-        fut: asyncio.Future[Any] = asyncio.Future()
-        self._pending_requests[ref] = fut
         actor = self._actors.get(target.actor_id)
         if actor is not None:
-            if actor._task is not None and not actor._task.done():
-                actor._sync_queue.append(ref)
-            else:
+            if actor._task is None or actor._task.done():
                 raise RuntimeError(
                     f"Actor {target.actor_id} is not running",
                 )
+        
+        fut: asyncio.Future[Any] = asyncio.Future()
+        self._pending_requests[ref] = fut
+        
+        if actor is not None:
+            actor._sync_queue.append(ref)
+        
         try:
             self._route(target, message)
+            if actor is None:
+                raise LookupError(f"Actor {target.actor_id} not found")
+            
             if timeout is not None:
                 return await asyncio.wait_for(fut, timeout=timeout)
             return await fut
@@ -215,5 +226,8 @@ class ActorRuntime:
             raise NotImplementedError("Cross-process routing not implemented")
         actor = self._actors.get(ref.actor_id)
         if actor is None:
-            raise KeyError(f"No actor registered for ref {ref.uri}")
+            self._dead_letters.append(
+                DeadLetter(target=ref, payload=message, reason="actor_not_found"),
+            )
+            return
         actor._deliver(message)
