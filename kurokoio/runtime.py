@@ -230,3 +230,4 @@ class ActorRuntime:
                 DeadLetter(target=ref, payload=message, reason="actor_not_found"),
             )
             return
+        actor._deliver(message)
