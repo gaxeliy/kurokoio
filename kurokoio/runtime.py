@@ -5,7 +5,7 @@ import uuid
 from typing import TYPE_CHECKING, Any
 
 from .exceptions import NoReplyError
-from .message import ActorCrashed, ActorMessage, ActorTerminated
+from .message import ActorCrashed, ActorMessage, ActorTerminated, DeadLetter
 from .message import deserialize_message as _deserialize
 from .message import serialize_message as _serialize
 from .ref import ActorRef
@@ -27,6 +27,7 @@ class ActorRuntime:
         self._actors: dict[str, Actor] = {}
         self._pending_requests: dict[str, asyncio.Future[Any]] = {}
         self._message_registry: dict[str, type[ActorMessage]] = {}
+        self._dead_letters: list[DeadLetter] = []
 
     @property
     def node_id(self) -> str:
@@ -44,6 +45,10 @@ class ActorRuntime:
 
     def deserialize_message(self, raw: bytes) -> ActorMessage:
         return _deserialize(raw, self._message_registry)
+
+    @property
+    def dead_letters(self) -> list[DeadLetter]:
+        return list(self._dead_letters)
 
     def spawn(
         self,
@@ -215,5 +220,7 @@ class ActorRuntime:
             raise NotImplementedError("Cross-process routing not implemented")
         actor = self._actors.get(ref.actor_id)
         if actor is None:
-            raise KeyError(f"No actor registered for ref {ref.uri}")
-        actor._deliver(message)
+            self._dead_letters.append(
+                DeadLetter(target=ref, payload=message, reason="actor_not_found"),
+            )
+            return
