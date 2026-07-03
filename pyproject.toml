@@ -41,11 +41,10 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-    "D203",    # blank-line-before-class conflicts with D211
-    "D213",    # multi-line-summary-second-line conflicts with D212
-    "D407",    # dashed-underline-after-section
-    "D413",    # blank-line-after-last-section
-    "D",       # docstrings — add later
+    "D203",   # blank-line-before-class conflicts with D211
+    "D213",   # multi-line-summary-second-line conflicts with D212
+    "D407",   # dashed-underline-after-section
+    "D413",   # blank-line-after-last-section
     "PLR0913", # too-many-arguments
     "PLR2004", # magic-value-comparison
     "TRY003",  # long-exception-message
@@ -60,6 +59,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
+    "D",      # docstrings — not required for tests
     "S101",   # assert
     "ANN",    # all annotation rules
     "ARG001", # unused-function-argument

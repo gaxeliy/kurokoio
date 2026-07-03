@@ -1,3 +1,5 @@
+"""kurokoio  -  actor framework for Python, inspired by Akka and Erlang/OTP."""
+
 from .actor import Actor
 from .exceptions import ActorError, NoReplyError
 from .message import ActorMessage, ActorTerminated

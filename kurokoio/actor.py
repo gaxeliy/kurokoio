@@ -1,3 +1,5 @@
+"""Actor base class with mailbox, lifecycle hooks, and error handling."""
+
 from __future__ import annotations
 
 import asyncio
@@ -13,6 +15,13 @@ if TYPE_CHECKING:
 
 
 class Actor:
+    """Base class for all actors.
+
+    Processes messages sequentially through an asyncio mailbox.
+    Subclasses must implement ``handle_message`` and may override
+    ``handle_error`` for custom crash handling.
+    """
+
     __slots__ = (
         "_actor_id",
         "_mailbox",
@@ -34,6 +43,16 @@ class Actor:
         *,
         trap_exit: bool = False,
     ) -> None:
+        """Initialize the actor.
+
+        Args:
+            runtime: The runtime this actor belongs to.
+            actor_id: Unique identifier. Auto-generated if ``None``.
+            supervisor: Reference to the supervisor actor, if any.
+            trap_exit: If ``True``, linked actor deaths are received as
+                ``ActorTerminated`` messages. If ``False``, this actor
+                is killed.
+        """
         self._actor_id = actor_id or uuid.uuid4().hex
         self._supervisor = supervisor
         self._runtime = runtime
@@ -47,17 +66,21 @@ class Actor:
 
     @property
     def actor_id(self) -> str:
+        """Unique identifier of this actor."""
         return self._actor_id
 
     @property
     def runtime(self) -> ActorRuntime:
+        """The runtime this actor belongs to."""
         return self._runtime
 
     @property
     def parent(self) -> ActorRef | None:
+        """Reference to the supervisor actor, if any."""
         return self._supervisor
 
     def send(self, target: ActorRef, message: ActorMessage) -> None:
+        """Send a message to another actor asynchronously."""
         self.runtime.send(target, message)
 
     async def send_sync(
@@ -66,9 +89,31 @@ class Actor:
         message: ActorMessage,
         timeout: float | None = None,
     ) -> Any:
+        """Send a message and wait for a reply via ``reply()``.
+
+        Args:
+            target: The actor to send the message to.
+            message: The message to send.
+            timeout: Maximum time to wait for a reply in seconds.
+
+        Returns:
+            The response from the receiving actor's ``reply()`` call.
+
+        Raises:
+            NoReplyError: If the receiving actor does not call ``reply()``.
+            TimeoutError: If the timeout expires before a reply arrives.
+        """
         return await self.runtime.send_sync(target, message, timeout=timeout)
 
     def reply(self, response: Any) -> None:
+        """Reply to a pending ``send_sync`` request.
+
+        Must be called from ``handle_message`` for the request currently
+        being processed. Cannot be called outside of a sync request.
+
+        Raises:
+            RuntimeError: If there is no pending sync request.
+        """
         if not self._sync_queue:
             raise RuntimeError("No pending sync request")
         ref = self._sync_queue.popleft()
@@ -76,11 +121,17 @@ class Actor:
         self._replied = True
 
     def link(self, target: ActorRef) -> None:
+        """Start watching another actor for termination.
+
+        When the target actor dies, this actor will be notified
+        via ``ActorTerminated`` (if ``trap_exit=True``) or killed.
+        """
         actor = self._runtime._actors.get(target.actor_id)
         if actor is not None and self._ref is not None:
             actor._watched_by.add(self._ref)
 
     def unlink(self, target: ActorRef) -> None:
+        """Stop watching another actor for termination."""
         actor = self._runtime._actors.get(target.actor_id)
         if actor is not None and self._ref is not None:
             actor._watched_by.discard(self._ref)
@@ -97,9 +148,25 @@ class Actor:
         return mailbox
 
     async def handle_message(self, message: ActorMessage) -> None:
+        """Process an incoming message.
+
+        Subclasses must implement this method. It is called sequentially
+         -  only one message is processed at a time.
+
+        Raises:
+            NotImplementedError: If the subclass does not override this method.
+        """
         raise NotImplementedError
 
     async def handle_error(self, error: Exception) -> None:
+        """Handle a crash that occurred in ``handle_message``.
+
+        Subclasses may override this to perform cleanup or logging.
+        The supervisor is already notified before this method runs.
+
+        Raises:
+            NotImplementedError: If the subclass does not override this method.
+        """
         raise NotImplementedError
 
     async def _loop(self) -> None:
